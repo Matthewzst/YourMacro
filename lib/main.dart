@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:your_macro/screens/main_screen.dart';
+import 'package:your_macro/api/auth_api_service.dart';
+import 'package:your_macro/theme/app_theme.dart';
 
 void main() {
   runApp(const YourMacroApp());
@@ -12,15 +15,7 @@ class YourMacroApp extends StatelessWidget {
     return MaterialApp(
       title: 'YourMacro',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF181818),
-        primaryColor: const Color(0xFFB3002D),
-        colorScheme: ColorScheme.dark(
-          surface: const Color(0xFF181818),
-          primary: const Color(0xFFB3002D),
-        ),
-      ),
+      theme: AppTheme.darkTheme,
       home: const AuthScreenController(),
     );
   }
@@ -106,7 +101,50 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _authApi = AuthApiService();
+
   bool _obscurePassword = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleLogin() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wpisz adres e-mail i hasło.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final result = await _authApi.login(email: email, password: password);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (result.success) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => const MainScreen(),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.errorMessage ?? 'Błąd logowania.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -116,12 +154,17 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         const AuthHeader(title: 'Zaloguj się'),
         const SizedBox(height: 128),
-        
-        const CustomTextField(label: 'Email'),
+
+        CustomTextField(
+          label: 'Email',
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+        ),
         const SizedBox(height: 16),
-        
+
         PasswordTextField(
           label: 'Hasło',
+          controller: _passwordController,
           obscureText: _obscurePassword,
           onToggleVisibility: () {
             setState(() {
@@ -142,8 +185,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderRadius: BorderRadius.circular(24),
               ),
             ),
-            onPressed: () {},
-            child: const Text('Zaloguj', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            onPressed: _isLoading ? null : _handleLogin,
+            child: _isLoading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                  )
+                : const Text('Zaloguj', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
         ),
         const SizedBox(height: 16),
@@ -215,7 +264,70 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _repeatPasswordController = TextEditingController();
+  final _authApi = AuthApiService();
+
   bool _obscurePasswords = true;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _repeatPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleRegister() async {
+    final name = _nameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final repeatPassword = _repeatPasswordController.text;
+
+    if (name.isEmpty || email.isEmpty || password.isEmpty || repeatPassword.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wypełnij wszystkie pola.')),
+      );
+      return;
+    }
+
+    if (password != repeatPassword) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Hasła nie są takie same.')),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    final result = await _authApi.register(
+      name: name,
+      email: email,
+      password: password,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (result.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Konto utworzone! Przechodzę do aplikacji...')),
+      );
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => const MainScreen(),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.errorMessage ?? 'Błąd rejestracji.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -225,15 +337,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         const AuthHeader(title: 'Zarejestruj się'),
         const SizedBox(height: 96),
-        
-        const CustomTextField(label: 'Nazwa'),
+
+        CustomTextField(
+          label: 'Nazwa',
+          controller: _nameController,
+        ),
         const SizedBox(height: 16),
 
-        const CustomTextField(label: 'Email'),
+        CustomTextField(
+          label: 'Email',
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+        ),
         const SizedBox(height: 16),
-        
+
         PasswordTextField(
           label: 'Hasło',
+          controller: _passwordController,
           obscureText: _obscurePasswords,
           onToggleVisibility: () {
             setState(() {
@@ -245,6 +365,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
         PasswordTextField(
           label: 'Powtórz hasło',
+          controller: _repeatPasswordController,
           obscureText: _obscurePasswords,
           onToggleVisibility: () {
             setState(() {
@@ -265,8 +386,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 borderRadius: BorderRadius.circular(24),
               ),
             ),
-            onPressed: () {},
-            child: const Text('Zarejestruj', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            onPressed: _isLoading ? null : _handleRegister,
+            child: _isLoading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                  )
+                : const Text('Zarejestruj', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
         ),
         const SizedBox(height: 18),
@@ -296,13 +423,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 }
 
-// Zwykłe pole tekstowe (np. Email, Nazwa)
 class CustomTextField extends StatelessWidget {
   final String label;
+  final TextEditingController? controller;
+  final TextInputType? keyboardType;
 
   const CustomTextField({
     super.key,
     required this.label,
+    this.controller,
+    this.keyboardType,
   });
 
   @override
@@ -320,6 +450,8 @@ class CustomTextField extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         TextField(
+          controller: controller,
+          keyboardType: keyboardType,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
             filled: true,
@@ -346,12 +478,14 @@ class CustomTextField extends StatelessWidget {
 
 class PasswordTextField extends StatelessWidget {
   final String label;
+  final TextEditingController? controller;
   final bool obscureText;
   final VoidCallback onToggleVisibility;
 
   const PasswordTextField({
     super.key,
     required this.label,
+    this.controller,
     required this.obscureText,
     required this.onToggleVisibility,
   });
@@ -371,6 +505,7 @@ class PasswordTextField extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         TextField(
+          controller: controller,
           obscureText: obscureText,
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
