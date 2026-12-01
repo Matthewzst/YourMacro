@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+// import 'package:your_macro/screens/home_screen.dart';
 import 'package:your_macro/screens/main_screen.dart';
 import 'package:your_macro/api/auth_api_service.dart';
 import 'package:your_macro/theme/app_theme.dart';
@@ -103,7 +104,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _authApi = AuthApiService();
+  final _authApi = AuthApiService(baseUrl: 'http://10.0.2.2:5000');
 
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -128,23 +129,34 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    final result = await _authApi.login(email: email, password: password);
+    try{
+      final result = await _authApi.login(email, password);
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      if (!mounted) return;
 
-    if (result.success) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const MainScreen(),
-        ),
-      );
-    } else {
+      if (result.ok) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => const MainScreen(),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.message )),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.errorMessage ?? 'Błąd logowania.')),
+        SnackBar(content: Text('Brak połączenia z api: $e')),
       );
+    } finally{
+      if (mounted){
+        setState(() => _isLoading = false);
+      }
     }
   }
+  
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +197,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 borderRadius: BorderRadius.circular(24),
               ),
             ),
-            onPressed: _isLoading ? null : _handleLogin,
+            onPressed: _isLoading ? null : _handleLogin, 
+            // onPressed:  () { Navigator.of(context).push(MaterialPageRoute(builder: (context) => const MainScreen()));},
             child: _isLoading
                 ? const SizedBox(
                     width: 22,
@@ -268,7 +281,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _repeatPasswordController = TextEditingController();
-  final _authApi = AuthApiService();
+  final _authApi = AuthApiService(baseUrl: 'http://10.0.2.2:5000');
 
   bool _obscurePasswords = true;
   bool _isLoading = false;
@@ -303,29 +316,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     setState(() => _isLoading = true);
+    try {
+      final result = await _authApi.register(name,email,password);
 
-    final result = await _authApi.register(
-      name: name,
-      email: email,
-      password: password,
-    );
+      if (!mounted) return;
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (result.success) {
+      if (result.ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Konto utworzone! Przechodzę do aplikacji...')),
+        );
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => const MainScreen(),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.message)),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Konto utworzone! Przechodzę do aplikacji...')),
+        SnackBar(content: Text('Brak połączenia z api: $e')),
       );
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const MainScreen(),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.errorMessage ?? 'Błąd rejestracji.')),
-      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 

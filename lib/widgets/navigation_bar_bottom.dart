@@ -29,6 +29,10 @@ class NavigationBarbottom extends StatelessWidget{
           icon: Icon(Icons.person),
           label: 'Profile',
         ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.logout),
+          label: 'logout',
+        ),
       ],
     );
   }

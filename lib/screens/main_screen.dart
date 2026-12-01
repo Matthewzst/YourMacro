@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:your_macro/main.dart';
 import 'package:your_macro/screens/home_screen.dart';
 import 'package:your_macro/screens/fridge_screen.dart';
 import 'package:your_macro/screens/recipe_catalog_screen.dart';
@@ -32,6 +33,12 @@ class _MainScreenState extends State<MainScreen> {
       bottomNavigationBar: NavigationBarbottom(
         currentIndex: _selectedIndex,
         onTap: (index) {
+          if(index == 4){
+            Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const AuthScreenController()), (route) => false,
+            );
+            return;
+          }
           setState(() {
             _selectedIndex = index;
           });

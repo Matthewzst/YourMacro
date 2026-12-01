@@ -1,126 +1,45 @@
-import 'package:dio/dio.dart';
-
-class AuthResult {
-  final bool success;
-  final String? name;
-  final String? email;
-  final String? token;
-  final String? errorMessage;
-
-  const AuthResult({
-    required this.success,
-    this.name,
-    this.email,
-    this.token,
-    this.errorMessage,
-  });
-}
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class AuthApiService{
-  final Dio _dio;
+  final String baseUrl;
 
-  AuthApiService({String baseUrl = 'http://10.0.2.2:5000'})
-    : _dio = Dio(BaseOptions(
-                    baseUrl: baseUrl,
-                    connectTimeout: const Duration(seconds: 10),
-                    receiveTimeout: const Duration(seconds: 10),
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'Accept': 'application/json',
-                    },
-                  ),
+  AuthApiService({required this.baseUrl});
+
+  Future<({bool ok, String message})> register(String name,String email, String password) async {
+    final uri = Uri.parse('$baseUrl/api/auth/register');
+    final response = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'name':name, 'email':email, 'password': password}),
     );
-  
-  Future<AuthResult> register({
-    required String name,
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final response = await _dio.post(
-        '/api/auth/register',
-        data: {
-          'name': name,
-          'email': email,
-          'password': password,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = response.data;
-        return AuthResult(
-          success: true,
-          name: data['name'],
-          email: data['email'],
-          token: data['token'],
-        );
-      } else {
-        return AuthResult(
-          success: false,
-          errorMessage: 'Registration failed with status code ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      return AuthResult(
-        success: false,
-        errorMessage: e.toString(),
-      );
+    final body = _decodeJson(response.body);
+    if(response.statusCode == 200){
+      return (ok: true, message: body['message']?.toString() ?? 'Registration successful');
     }
+    return (ok: false, message: body['message']?.toString() ?? body['detail']?.toString() ?? 'Registration failed');
   }
 
-  Future<AuthResult> login({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final response = await _dio.post(
-        '/api/auth/login',
-        data: {
-          'email': email,
-          'password': password,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = response.data;
-        return AuthResult(
-          success: true,
-          name: data['name'],
-          email: data['email'],
-          token: data['token'],
-        );
-      } else {
-        return AuthResult(
-          success: false,
-          errorMessage: 'Login failed with status code ${response.statusCode}',
-        );
-      }
-    } catch (e) {
-      return AuthResult(
-        success: false,
-        errorMessage: e.toString(),
-      );
+  Future<({bool ok, String message})> login(String email, String password) async {
+    final uri = Uri.parse('$baseUrl/api/auth/login');
+    final response = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email':email, 'password': password}),
+    );
+    final body = _decodeJson(response.body);
+    if(response.statusCode == 200){
+      return (ok: true, message: body['message']?.toString() ?? 'Login successful');
     }
+    return (ok: false, message: body['message']?.toString() ?? body['detail']?.toString() ?? 'Login failed');
   }
 
-  AuthResult _mapDioError(DioException e, {required String fallback}){
-    final statusCode = e.response?.statusCode;
-    final serverMessage = e.response?.data is Map<String, dynamic>
-        ? e.response?.data['message'] as String?
-        : null;
-    
-    if(statusCode == 400){
-      return AuthResult(success: false, errorMessage: serverMessage ?? 'Bad request');
-    } else if(statusCode == 401){
-      return AuthResult(success: false, errorMessage: serverMessage ?? 'Unauthorized');
-    } else if(statusCode == 404){
-      return AuthResult(success: false, errorMessage: serverMessage ?? 'Not found');
-    } else if(statusCode == 409){
-      return AuthResult(success: false, errorMessage: serverMessage ?? 'Conflict user exists');
-    } else if(statusCode == 500){
-      return AuthResult(success: false, errorMessage: serverMessage ?? 'Internal server error');
-    } else {
-      return AuthResult(success: false, errorMessage: fallback);
+  Map<String, dynamic> _decodeJson(String rawBody){
+    try{
+      final decoded = jsonDecode(rawBody);
+      return decoded is Map<String, dynamic> ? decoded : {};
+    } catch (_) {
+      return {};
     }
   }
 }
