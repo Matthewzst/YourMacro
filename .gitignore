@@ -99,3 +99,10 @@ app.*.map.json
 /android/app/release
 # Widget Preview related
 .widget_preview/
+
+# .NET API build artifacts & local data
+api/bin/
+api/obj/
+api/Data/
+*.env.local
+

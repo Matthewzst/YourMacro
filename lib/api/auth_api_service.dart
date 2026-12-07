@@ -1,45 +1,93 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:your_macro/api/api_client.dart';
+import 'package:your_macro/models/macro_models.dart';
 
-class AuthApiService{
-  final String baseUrl;
+class AuthResult {
+  final String token;
+  final UserProfile user;
+  final UserGoal? activeGoal;
+  final String message;
 
-  AuthApiService({required this.baseUrl});
+  const AuthResult({
+    required this.token,
+    required this.user,
+    required this.activeGoal,
+    required this.message,
+  });
 
-  Future<({bool ok, String message})> register(String name,String email, String password) async {
-    final uri = Uri.parse('$baseUrl/api/auth/register');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'name':name, 'email':email, 'password': password}),
+  factory AuthResult.fromJson(Map<String, dynamic> json) {
+    return AuthResult(
+      token: json['token']?.toString() ?? '',
+      user: UserProfile.fromJson(
+        Map<String, dynamic>.from(json['user'] as Map? ?? {}),
+      ),
+      activeGoal: json['activeGoal'] is Map
+          ? UserGoal.fromJson(
+              Map<String, dynamic>.from(json['activeGoal'] as Map),
+            )
+          : null,
+      message: json['message']?.toString() ?? 'Zalogowano pomyślnie.',
     );
-    final body = _decodeJson(response.body);
-    if(response.statusCode == 200){
-      return (ok: true, message: body['message']?.toString() ?? 'Registration successful');
-    }
-    return (ok: false, message: body['message']?.toString() ?? body['detail']?.toString() ?? 'Registration failed');
+  }
+}
+
+class AuthApiService {
+  final ApiClient _client;
+
+  const AuthApiService(this._client);
+
+  Future<AuthResult> login({
+    required String email,
+    required String password,
+  }) async {
+    final data = await _client.post(
+      '/api/auth/login',
+      auth: false,
+      body: {
+        'email': email.trim(),
+        'password': password,
+      },
+    );
+    return AuthResult.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
-  Future<({bool ok, String message})> login(String email, String password) async {
-    final uri = Uri.parse('$baseUrl/api/auth/login');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email':email, 'password': password}),
+  Future<AuthResult> register({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    String? gender,
+    double? heightCm,
+    double? weightKg,
+    String? activityLevel,
+    String? goalType,
+  }) async {
+    final data = await _client.post(
+      '/api/auth/register',
+      auth: false,
+      body: {
+        'firstName': firstName.trim(),
+        'lastName': lastName.trim(),
+        'email': email.trim(),
+        'password': password,
+        'gender': gender,
+        'heightCm': heightCm,
+        'weightKg': weightKg,
+        'activityLevel': activityLevel,
+        'goalType': goalType,
+      },
     );
-    final body = _decodeJson(response.body);
-    if(response.statusCode == 200){
-      return (ok: true, message: body['message']?.toString() ?? 'Login successful');
-    }
-    return (ok: false, message: body['message']?.toString() ?? body['detail']?.toString() ?? 'Login failed');
+    return AuthResult.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
-  Map<String, dynamic> _decodeJson(String rawBody){
-    try{
-      final decoded = jsonDecode(rawBody);
-      return decoded is Map<String, dynamic> ? decoded : {};
-    } catch (_) {
-      return {};
-    }
+  Future<({UserProfile user, UserGoal? activeGoal})> getMe() async {
+    final data = await _client.get('/api/auth/me');
+    final map = Map<String, dynamic>.from(data as Map);
+    final user = UserProfile.fromJson(
+      Map<String, dynamic>.from(map['user'] as Map? ?? {}),
+    );
+    final goal = map['activeGoal'] is Map
+        ? UserGoal.fromJson(Map<String, dynamic>.from(map['activeGoal'] as Map))
+        : null;
+    return (user: user, activeGoal: goal);
   }
 }

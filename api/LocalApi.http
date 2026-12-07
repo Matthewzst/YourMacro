@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:5000
+
+### Health check
+GET {{baseUrl}}/api/health
+Accept: application/json
+
+### Login with demo account
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@yourmacro.pl",
+  "password": "Demo123!"
+}
+
+### Search Open Food Facts (replace YOUR_JWT_TOKEN)
+GET {{baseUrl}}/api/foods/openfoodfacts/search?query=skyr
+Authorization: Bearer YOUR_JWT_TOKEN
+
+### Lookup Open Food Facts by EAN barcode (Nutella example)
+GET {{baseUrl}}/api/foods/openfoodfacts/barcode/3017620422003
+Authorization: Bearer YOUR_JWT_TOKEN
