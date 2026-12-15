@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:your_macro/screens/add_meal_screen.dart';
 import 'package:your_macro/screens/home_screen.dart';
+import 'package:your_macro/screens/profile_screen.dart';
 import 'package:your_macro/state/app_session.dart';
 import 'package:your_macro/theme/app_theme.dart';
 import 'package:your_macro/widgets/navigation_bar_bottom.dart';
@@ -14,10 +16,29 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
-  void _showComingSoon(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label — dostępne wkrótce.')),
+  Future<void> _openAddMeal({
+    DateTime? date,
+    String mealType = 'lunch',
+  }) async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddMealScreen(
+          initialDate: date ?? DateTime.now(),
+          initialMealType: mealType,
+        ),
+      ),
     );
+    if (added == true && mounted) {
+      SessionScope.read(context).notifyDataChanged();
+    }
+  }
+
+  String _guessCurrentMealType() {
+    final hour = DateTime.now().hour;
+    if (hour < 11) return 'breakfast';
+    if (hour < 16) return 'lunch';
+    if (hour < 19) return 'snack';
+    return 'dinner';
   }
 
   @override
@@ -28,7 +49,7 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           HomeScreen(
             onOpenDiary: () => setState(() => _selectedIndex = 1),
-            onOpenAddMeal: (_) => _showComingSoon('Dodawanie posiłków'),
+            onOpenAddMeal: (mealType) => _openAddMeal(mealType: mealType),
           ),
           const _ComingSoonTab(
             icon: Icons.menu_book_outlined,
@@ -40,13 +61,13 @@ class _MainScreenState extends State<MainScreen> {
             title: 'Statystyki',
             subtitle: 'Wykresy postępów i wagi pojawią się wkrótce.',
           ),
-          const _SimpleProfileTab(),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBarBottom(
         currentIndex: _selectedIndex,
         onTapTab: (index) => setState(() => _selectedIndex = index),
-        onTapAdd: () => _showComingSoon('Dodawanie posiłków'),
+        onTapAdd: () => _openAddMeal(mealType: _guessCurrentMealType()),
       ),
     );
   }
@@ -99,91 +120,6 @@ class _ComingSoonTab extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SimpleProfileTab extends StatelessWidget {
-  const _SimpleProfileTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final session = SessionScope.of(context);
-    final p = AppPalette.of(context);
-    final user = session.user;
-
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          Text(
-            'Profil',
-            style: TextStyle(
-              color: p.textPrimary,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (user != null)
-            Card(
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.primeColor,
-                  child: Text(
-                    user.firstName.isNotEmpty
-                        ? user.firstName[0].toUpperCase()
-                        : 'U',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                title: Text(
-                  user.fullName,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: p.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  user.email,
-                  style: TextStyle(color: p.textSecondary, fontSize: 12),
-                ),
-              ),
-            ),
-          const SizedBox(height: 12),
-          Card(
-            child: SwitchListTile(
-              title: const Text(
-                'Ciemny motyw',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              secondary: Icon(
-                session.isDarkMode
-                    ? Icons.dark_mode_outlined
-                    : Icons.light_mode_outlined,
-                color: AppColors.primeAccent,
-              ),
-              value: session.isDarkMode,
-              onChanged: (_) => session.toggleTheme(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => session.logout(),
-              icon: const Icon(Icons.logout, color: AppColors.primeAccent),
-              label: const Text(
-                'Wyloguj się',
-                style: TextStyle(color: AppColors.primeAccent),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

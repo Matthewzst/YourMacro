@@ -330,13 +330,29 @@ void main() {
     await tester.scrollUntilVisible(find.text('Owsianka białkowa'), 200);
     expect(find.text('Owsianka białkowa'), findsOneWidget);
 
-    // 2. Zakładki w budowie + prosty Profil z wylogowaniem
+    // 2. Zakładka Dziennik (placeholder) + Dodaj posiłek (z Open Food Facts) + Profil
     await tester.tap(find.text('Dziennik'));
     await tester.pumpAndSettle();
     expect(
       find.text('Szczegółowy widok posiłków pojawi się wkrótce.'),
       findsOneWidget,
     );
+
+    await tester.tap(find.text('Dodaj'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dodaj posiłek'), findsOneWidget);
+    expect(find.text('Open Food Facts'), findsOneWidget);
+
+    await tester.tap(find.text('Open Food Facts'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Nutella');
+    await tester.pump();
+    await tester.tap(find.textContaining('Szukaj „Nutella”'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nutella Krem orzechowy'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Postępy'));
     await tester.pumpAndSettle();
@@ -347,7 +363,8 @@ void main() {
 
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
+    expect(find.text('Profil i cele'), findsOneWidget);
     expect(find.text('Jan Kowalski'), findsOneWidget);
-    expect(find.text('Wyloguj się'), findsOneWidget);
+    expect(find.text('Ciemny motyw'), findsOneWidget);
   });
 }
